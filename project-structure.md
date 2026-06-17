@@ -5,7 +5,8 @@ Based on the project dependencies and configuration files, here is the overview 
 ```text
 SOCIETY-PAY-BE/
 ├── src/                    # Source code directory
-│   └── server.ts           # Main application entry point (runs Hono server)
+│   ├── app.ts              # Express application setup and routing
+│   └── server.ts           # Main application entry point (runs Express server)
 ├── prisma/                 # Database ORM directory (Prisma)
 │   └── schema.prisma       # Database schema definition
 ├── node_modules/           # Installed npm dependencies
@@ -18,7 +19,7 @@ SOCIETY-PAY-BE/
 ## Key Technologies
 - **Runtime:** Node.js
 - **Language:** TypeScript (`typescript`, `ts-node-dev`)
-- **Web Framework:** Hono (`@hono/node-server`) & Express (for legacy compatibility or specific middlewares)
+- **Web Framework:** Express
 - **Database ORM:** Prisma (`@prisma/client`) with PostgreSQL (`pg`)
 - **Authentication:** bcrypt & jsonwebtoken
 - **Validation:** Zod
