@@ -20,15 +20,18 @@ enum VerificationType {
 }
 
 model User {
-  id           String             @id @default(uuid())
-  roomNumber   String             @unique
+  id           String   @id @default(uuid())
+  roomNumber   String   @unique
   name         String
-  email        String             @unique
+  email        String   @unique
   mobile       String
   passwordHash String
-  role         Role               @default(RESIDENT)
-  isVerified   Boolean            @default(false)
-  createdAt    DateTime           @default(now())
+  role         Role     @default(RESIDENT)
+  isVerified   Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
   verifications EmailVerification[]
 }
 
