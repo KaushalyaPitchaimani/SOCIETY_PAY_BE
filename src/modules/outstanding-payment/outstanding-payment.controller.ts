@@ -1,5 +1,7 @@
+
 import { Request, Response } from "express";
 import * as paymentService from "./outstanding-payment.service";
+import { sendSuccess } from "../../utils/response";
 import type { PaymentPreviewQuery } from "./outstanding-payment.service";
 
 export const getOutstandingBalance = async (
@@ -11,11 +13,12 @@ export const getOutstandingBalance = async (
   const outstandingData =
     await paymentService.getOutstandingBalanceForUser(userId);
 
-  return res.status(200).json({
-    statusCode: 200,
-    message: "Outstanding balance retrieved.",
-    payload: outstandingData,
-  });
+  return sendSuccess(
+    res,
+    200,
+    "Outstanding balance retrieved.",
+    outstandingData,
+  );
 };
 
 export const getOutstandingBreakdown = async (
@@ -27,11 +30,12 @@ export const getOutstandingBreakdown = async (
   const breakdownData =
     await paymentService.getOutstandingBreakdownForUser(userId);
 
-  return res.status(200).json({
-    statusCode: 200,
-    message: "Breakdown retrieved.",
-    payload: breakdownData,
-  });
+  return sendSuccess(
+    res,
+    200,
+    "Breakdown retrieved.",
+    breakdownData,
+  );
 };
 
 export const getPaymentPreview = async (
@@ -40,15 +44,19 @@ export const getPaymentPreview = async (
 ) => {
   const userId = req.user!.id;
 
+  const query =
+    req.query as unknown as PaymentPreviewQuery;
+
   const preview =
     await paymentService.getPaymentPreviewForUser(
       userId,
-      req.query as unknown as PaymentPreviewQuery,
+      query,
     );
 
-  return res.status(200).json({
-    statusCode: 200,
-    message: "Payment preview calculated.",
-    payload: preview,
-  });
+  return sendSuccess(
+    res,
+    200,
+    "Payment preview calculated.",
+    preview,
+  );
 };
