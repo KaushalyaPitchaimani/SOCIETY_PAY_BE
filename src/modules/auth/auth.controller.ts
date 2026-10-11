@@ -1,49 +1,71 @@
-// src/auth/auth.controller.ts
 import { Request, Response } from "express";
+
 import * as AuthService from "./auth.service";
+
+import { sendSuccess, sendError } from "../../utils/response";
 
 export const register = async (req: Request, res: Response) => {
   try {
-    const result = await AuthService.registerUser(req.body);
-    res.status(201).json(result);
+    const user = await AuthService.registerUser(req.body);
+
+    return sendSuccess(
+      res,
+      201,
+      "Registration successful! Please check your email to verify your account.",
+      user,
+    );
   } catch (error) {
     const err = error as Error;
+
     if (err.message === "Room already registered") {
-      return res.status(409).json({
-        error: "Room already registered",
-        message: `Room ${req.body.roomNumber} already has an account.`,
-      });
+      return sendError(
+        res,
+        409,
+        `Room ${req.body.roomNumber} is already registered.`,
+      );
     }
+
     if (err.message === "Email already registered") {
-      return res.status(409).json({ error: "Email already registered" });
+      return sendError(res, 409, "An account with this email already exists.");
     }
-    res.status(400).json({ error: "Validation failed", message: err.message });
+
+    return sendError(res, 500, "Something went wrong.");
   }
 };
 
 export const verify = async (req: Request, res: Response) => {
   try {
-    const result = await AuthService.verifyEmail(req.params.token as string);
-    res.status(200).json(result);
+    await AuthService.verifyEmail(req.params.token as string);
+
+    return sendSuccess(
+      res,
+      200,
+      "Email verified successfully! You can now log in.",
+    );
   } catch (error) {
     const err = error as Error;
+
     if (err.message === "Invalid token") {
-      return res.status(404).json({ error: "Invalid verification link" });
+      return sendError(res, 404, "Invalid verification link.");
     }
+
     if (err.message === "Link already used") {
-      return res.status(410).json({
-        error: "Link already used",
-        message: "This link has already been used. Please log in.",
-      });
+      return sendError(
+        res,
+        410,
+        "This link has already been used. Please log in.",
+      );
     }
+
     if (err.message === "Link expired") {
-      return res.status(410).json({
-        error: "Link expired",
-        message:
-          "This verification link has expired (24 hours). Please register again.",
-      });
+      return sendError(
+        res,
+        410,
+        "This verification link has expired. Please register again.",
+      );
     }
-    res.status(400).json({ error: "Bad request", message: err.message });
+
+    return sendError(res, 500, "Something went wrong.");
   }
 };
 
@@ -54,94 +76,99 @@ export const login = async (req: Request, res: Response) => {
     res.cookie("jwt", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days [cite: 22]
+      maxAge: 7 * 24 * 60 * 60 * 1000,
       sameSite: "strict",
     });
 
-    res.status(200).json({
-      message: "Login successful",
-      user,
-    });
+    return sendSuccess(res, 200, "Login successful.", user);
   } catch (error) {
     const err = error as Error;
+
     if (err.message === "Invalid credentials") {
-      return res.status(401).json({
-        error: "Invalid credentials",
-        message: "Email or password is incorrect.",
-      });
+      return sendError(res, 401, "Email or password is incorrect.");
     }
+
     if (err.message === "Email not verified") {
-      return res.status(403).json({
-        error: "Email not verified",
-        message: "Please verify your email before logging in.",
-      });
+      return sendError(res, 403, "Please verify your email before logging in.");
     }
-    res.status(400).json({ error: "Bad request", message: err.message });
+
+    if (err.message === "Account disabled") {
+      return sendError(
+        res,
+        403,
+        "Your account has been disabled. Contact the admin.",
+      );
+    }
+
+    return sendError(res, 500, "Something went wrong.");
   }
 };
 
 export const logout = async (req: Request, res: Response) => {
   try {
     const token = req.cookies?.jwt;
+
     if (token) {
-      await AuthService.logoutUser(token); // Blacklist it [cite: 23, 51]
+      await AuthService.logoutUser(token);
     }
+
     res.clearCookie("jwt");
-    res.status(200).json({ message: "Logged out successfully" });
-  } catch (error) {
-    const err = error as Error;
-    res.status(400).json({ error: "Logout failed", message: err.message });
+
+    return sendSuccess(res, 200, "Logged out successfully.");
+  } catch {
+    return sendError(res, 500, "Unable to logout.");
   }
 };
 
 export const forgotPassword = async (req: Request, res: Response) => {
   try {
     await AuthService.forgotPassword(req.body.email);
-    res.status(200).json({
-      message:
-        "If an account with that email exists, a reset link has been sent.",
-    });
-  } catch (error) {
-    const err = error as Error;
-    res.status(400).json({ error: "Bad request", message: err.message });
+
+    return sendSuccess(
+      res,
+      200,
+      "If an account with that email exists, a reset link has been sent.",
+    );
+  } catch {
+    return sendError(res, 500, "Something went wrong.");
   }
 };
 
 export const resetPassword = async (req: Request, res: Response) => {
   try {
-    const { password, confirmPassword } = req.body;
-
-    if (password !== confirmPassword) {
-      return res.status(400).json({
-        error: "Validation failed",
-        details: [
-          { field: "confirmPassword", message: "Passwords do not match" },
-        ],
-      });
-    }
-
-    const result = await AuthService.resetPassword(
+    await AuthService.resetPassword(
       req.params.token as string,
-      password,
+      req.body.password,
     );
-    res.status(200).json(result);
+
+    return sendSuccess(
+      res,
+      200,
+      "Password reset successful! You can now log in.",
+    );
   } catch (error) {
     const err = error as Error;
-    if (
-      err.message === "Invalid token" ||
-      err.message === "Link already used"
-    ) {
-      return res.status(410).json({
-        error: "Link already used",
-        message: "Request a new reset link.",
-      });
+
+    if (err.message === "Invalid token") {
+      return sendError(res, 404, "Invalid password reset link.");
     }
+
+    if (err.message === "Link already used") {
+      return sendError(
+        res,
+        410,
+        "This link has already been used. Request a new reset link.",
+      );
+    }
+
     if (err.message === "Link expired") {
-      return res.status(410).json({
-        error: "Link expired",
-        message: "Password reset links are valid for 15 minutes only.",
-      });
+      return sendError(
+        res,
+        410,
+        "This link has expired. Password reset links are valid for 15 minutes.",
+      );
     }
-    res.status(400).json({ error: "Bad request", message: err.message });
+
+    return sendError(res, 500, "Something went wrong.");
   }
 };

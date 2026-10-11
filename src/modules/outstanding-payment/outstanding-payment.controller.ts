@@ -1,52 +1,54 @@
-import { Request, Response } from 'express';
-import { asyncHandler } from '../../utils/asyncHandler';
-import * as paymentService from '../../../outstanding-payment.service';
-import { IUser } from '../../interfaces/user.interface';
+import { Request, Response } from "express";
+import * as paymentService from "./outstanding-payment.service";
+import type { PaymentPreviewQuery } from "./outstanding-payment.service";
 
-/**
- * @route GET /api/v1/payments/outstanding
- * @description Get the user's current financial status and screen state.
- * @access Private
- */
-export const getOutstandingBalance = asyncHandler(async (req: Request, res: Response) => {
-    const user = req.user as IUser;
-    const outstandingData = await paymentService.getOutstandingBalanceForUser(user.id);
+export const getOutstandingBalance = async (
+  req: Request,
+  res: Response,
+) => {
+  const userId = req.user!.id;
 
-    res.status(200).json({
-        statusCode: 200,
-        message: 'Outstanding balance retrieved.',
-        payload: outstandingData,
-    });
-});
+  const outstandingData =
+    await paymentService.getOutstandingBalanceForUser(userId);
 
-/**
- * @route GET /api/v1/payments/outstanding/breakdown
- * @description Get a month-by-month breakdown of all unpaid dues.
- * @access Private
- */
-export const getOutstandingBreakdown = asyncHandler(async (req: Request, res: Response) => {
-    const user = req.user as IUser;
-    const breakdownData = await paymentService.getOutstandingBreakdownForUser(user.id);
+  return res.status(200).json({
+    statusCode: 200,
+    message: "Outstanding balance retrieved.",
+    payload: outstandingData,
+  });
+};
 
-    res.status(200).json({
-        statusCode: 200,
-        message: 'Breakdown retrieved.',
-        payload: breakdownData,
-    });
-});
+export const getOutstandingBreakdown = async (
+  req: Request,
+  res: Response,
+) => {
+  const userId = req.user!.id;
 
-/**
- * @route GET /api/v1/payments/preview
- * @description Preview the cost of a potential payment.
- * @access Private
- */
-export const getPaymentPreview = asyncHandler(async (req: Request, res: Response) => {
-    const user = req.user as IUser;
-    const preview = await paymentService.getPaymentPreviewForUser(user.id, req.query as any);
+  const breakdownData =
+    await paymentService.getOutstandingBreakdownForUser(userId);
 
-    res.status(200).json({
-        statusCode: 200,
-        message: 'Payment preview calculated.',
-        payload: preview,
-    });
-});
+  return res.status(200).json({
+    statusCode: 200,
+    message: "Breakdown retrieved.",
+    payload: breakdownData,
+  });
+};
+
+export const getPaymentPreview = async (
+  req: Request,
+  res: Response,
+) => {
+  const userId = req.user!.id;
+
+  const preview =
+    await paymentService.getPaymentPreviewForUser(
+      userId,
+      req.query as unknown as PaymentPreviewQuery,
+    );
+
+  return res.status(200).json({
+    statusCode: 200,
+    message: "Payment preview calculated.",
+    payload: preview,
+  });
+};

@@ -1,13 +1,35 @@
 import { Router } from "express";
-import * as controller from "./auth.controller";
+
+import {
+  register,
+  verify,
+  login,
+  logout,
+  forgotPassword,
+  resetPassword,
+} from "./auth.controller";
+
+import {
+  registerSchema,
+  verifyEmailSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "./auth.validation";
+
+import { validate } from "../../middleware/validate.middleware";
 
 const router = Router();
 
-router.post("/register", controller.register);
-router.get("/verify/:token", controller.verify);
-router.post("/login", controller.login);
-router.post("/logout", controller.logout);
-router.post("/forgot-password", controller.forgotPassword);
-router.post("/reset-password/:token", controller.resetPassword);
+router.post("/register", validate(registerSchema), register);
+router.get("/verify/:token", validate(verifyEmailSchema), verify);
+router.post("/login", validate(loginSchema), login);
+router.post("/logout", logout);
+router.post("/forgot-password", validate(forgotPasswordSchema), forgotPassword);
+router.post(
+  "/reset-password/:token",
+  validate(resetPasswordSchema),
+  resetPassword,
+);
 
 export default router;

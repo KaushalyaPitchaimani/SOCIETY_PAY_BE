@@ -31,7 +31,6 @@ model User {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-
   verifications EmailVerification[]
 }
 
@@ -49,4 +48,42 @@ model TokenBlacklist {
   id            String   @id @default(uuid())
   token         String   @unique
   invalidatedAt DateTime @default(now())
+}
+
+model MonthlyLedger {
+  id           String        @id @default(uuid())
+  userId       String
+  paymentId    String
+  month        Int
+  year         Int
+  amountPaise  Int
+  latFeePaise  Int           @default(0)
+  source       PaymentSource @default(ONLINE)
+  createdAt    DateTime      @default(now())
+
+  @@unique([userId, month, year])
+}
+
+model YearlyPlan {
+  id          String     @id @default(uuid())
+  userId      String
+  paymentId   String
+  startMonth  Int
+  startYear   Int
+  endMonth    Int
+  endYear     Int
+  totalPaise  Int        @default(1440000)
+  status      PlanStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+enum PaymentSource {
+  ONLINE
+  OFFLINE
+}
+
+enum PlanStatus {
+  ACTIVE
+  EXPIRED
 }
